@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>clout2chase — CVE-2026-31337 — advisory</title>
+<meta name="description" content="Unauthenticated Remote Clout Harvesting via an attention buffer overflow in the Personal Brand runtime. Cybersecurity's collective sanity, now running on junior-high gossip. A parody. Definitely.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%2304080a'/><text y='72' x='12' font-size='64'>📈</text></svg>">
+<style>
+:root{
+  --bg:#04080a; --panel:#0a1114; --panel2:#070d10; --line:#16262c;
+  --text:#dceef0; --muted:#7e93a0; --cyan:#00e5c7; --green:#34d97b;
+  --amber:#ffb02e; --red:#ff5a5a; --pink:#00e5c7;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background-color:var(--bg);background-image:linear-gradient(rgba(0,229,199,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,199,.03) 1px,transparent 1px);background-size:34px 34px;color:var(--text);font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;line-height:1.65;overflow-x:hidden}
+a{color:var(--cyan)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+/* satire ribbon — intentionally quiet */
+.ribbon{background:rgba(11,13,8,.5);color:rgba(255,176,46,.5);text-align:center;font-size:.6rem;letter-spacing:.05em;padding:3px 12px;text-transform:uppercase;border-bottom:1px solid rgba(255,176,46,.12)}
+.ribbon b{letter-spacing:.1em;color:rgba(255,176,46,.7)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:50;background:rgba(4,8,10,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+nav .brand{font-weight:800;color:var(--cyan);letter-spacing:.02em}
+nav .brand::before{content:"● ";color:var(--green)}
+nav .brand span{color:#eaf7f5}
+nav .links{display:flex;gap:14px;flex-wrap:wrap;margin-left:auto;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}
+nav .links a{color:var(--muted);text-decoration:none}
+nav .links a:hover{color:var(--cyan)}
+
+/* hero */
+header.hero{padding:64px 0 44px;background:
+ radial-gradient(1200px 500px at 80% -10%,rgba(0,229,199,.09),transparent 60%),
+ radial-gradient(900px 420px at 10% 0%,rgba(52,217,123,.05),transparent 60%)}
+.hero-grid{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:36px;align-items:center}
+.logo-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;position:relative;box-shadow:0 0 30px rgba(0,229,199,.06)}
+.logo-card .pre{font-size:.78rem;line-height:1.45;color:var(--cyan);white-space:pre;overflow-x:auto}
+.logo-card .badge99{position:absolute;top:-10px;right:-10px;background:var(--red);color:#fff;font-size:.72rem;font-weight:800;padding:2px 9px;border-radius:999px;border:2px solid var(--bg)}
+h1{font-size:clamp(2.3rem,7vw,4.2rem);letter-spacing:.01em;line-height:1.05;font-weight:900}
+h1 .l2{color:var(--cyan);text-shadow:0 0 18px rgba(0,229,199,.55)}
+.subtitle{margin-top:14px;font-size:clamp(.95rem,2.4vw,1.08rem);color:var(--text)}
+.subtitle em{color:var(--green);font-style:normal}
+.tagline{margin-top:6px;color:var(--muted);font-size:.85rem}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.btn{display:inline-block;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:10px 18px;border-radius:8px;font:inherit;font-size:.85rem;cursor:pointer;text-decoration:none;transition:transform .12s ease,background .12s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--cyan);color:#02140f;border-color:var(--cyan);font-weight:800}
+.btn.primary:hover{background:#33f0d6}
+.btn.bracket{background:transparent;color:var(--cyan);border-color:rgba(0,229,199,.5)}
+.btn.bracket:hover{background:rgba(0,229,199,.08)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.chip{border:1px solid var(--line);border-radius:6px;padding:4px 12px;font-size:.72rem;color:var(--muted);background:rgba(10,17,20,.8)}
+.chip b{color:var(--cyan)}
+.chip.live b{color:var(--green)}
+
+/* ticker */
+.ticker{background:linear-gradient(90deg,#031317,#083038 50%,#031317);padding:11px 0;overflow:hidden;border-top:1px solid rgba(0,229,199,.3);border-bottom:1px solid rgba(0,229,199,.3)}
+.tickwrap{overflow:hidden}
+.tick{display:flex;width:max-content;animation:tickmove 60s linear infinite}
+.tick span{color:#bfe3e0;font-size:.8rem;font-weight:700;padding:0 22px;white-space:nowrap}
+.tick .up{color:#7dffcb}
+.tick .dn{color:#ff9d9d}
+.tick .lv{color:var(--green)}
+@keyframes tickmove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* sections */
+section{padding:56px 0;border-top:1px dashed var(--line)}
+.secnum{color:var(--pink);font-size:.78rem;letter-spacing:.18em;text-transform:uppercase}
+h2{font-size:clamp(1.5rem,4vw,2.1rem);margin:8px 0 18px;font-weight:900}
+h2 small{display:block;font-size:.72rem;color:var(--muted);font-weight:400;letter-spacing:.1em;text-transform:uppercase;margin-top:6px}
+p{margin:0 0 14px;max-width:72ch}
+p.wide{max-width:none}
+.muted{color:var(--muted)}
+.accent{color:var(--green)}
+.pink{color:var(--pink)}
+.amber{color:var(--amber)}
+
+/* panels / scores */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.score-card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center}
+.score-card .num{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:900}
+.score-card .who{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+.c-crit{color:var(--red)} .c-green{color:var(--green)} .c-amber{color:var(--amber)} .c-pink{color:var(--pink)}
+.vec{margin-top:14px;font-size:.76rem;color:var(--muted);word-break:break-word}
+
+/* code */
+pre.code{background:#05070b;border:1px solid var(--line);border-radius:10px;padding:16px;font-size:.78rem;line-height:1.55;overflow-x:auto;color:#cfe3d8}
+pre.code .k{color:var(--pink)}
+pre.code .g{color:var(--green)}
+pre.code .c{color:#63758a}
+pre.code .a{color:var(--amber)}
+pre.code .y{color:var(--cyan)}
+
+/* tables */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;min-width:620px;border-collapse:collapse;background:var(--panel)}
+th{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
+td{padding:12px 14px;border-bottom:1px solid rgba(22,38,44,.7);font-size:.85rem;vertical-align:top}
+tr:last-child td{border-bottom:none}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.68rem;font-weight:800;letter-spacing:.06em}
+.tag.bad{background:rgba(255,90,90,.16);color:var(--red);border:1px solid rgba(255,90,90,.5)}
+.tag.ok{background:rgba(61,255,143,.12);color:var(--green);border:1px solid rgba(61,255,143,.4)}
+.tag.warn{background:rgba(255,176,46,.14);color:var(--amber);border:1px solid rgba(255,176,46,.5)}
+
+/* scanner */
+.scanbox{background:#05070b;border:1px solid var(--line);border-radius:10px;padding:16px;font-size:.82rem;min-height:150px}
+.scanbox div{padding:2px 0;color:#cfe3d8}
+.scanbox div::before{content:"› ";color:var(--green)}
+.scanbox .verdict{margin-top:10px;border:1px solid rgba(255,90,90,.6);background:rgba(255,90,90,.08);border-radius:8px;padding:10px 12px;color:#ffd9d9}
+.scanbox .verdict::before{content:none}
+.scanline{animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+
+/* quotes */
+.qgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:18px}
+.qcard{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--pink);border-radius:10px;padding:16px 18px}
+.qcard .who{margin-top:10px;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.qcard blockquote{font-size:.92rem}
+
+/* pricing */
+.price{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.tier{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.tier h3{font-size:1rem}
+.tier .amount{font-size:1.2rem;font-weight:900;color:var(--amber)}
+.tier ul{list-style:none;font-size:.8rem;color:var(--muted)}
+.tier ul li::before{content:"+ ";color:var(--green)}
+.tier.hot{border-color:var(--cyan);box-shadow:0 0 24px rgba(0,229,199,.12)}
+.tier.hot .label{color:var(--pink);font-size:.66rem;text-transform:uppercase;letter-spacing:.14em}
+
+/* faq */
+details.faq{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+details.faq summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;position:relative;padding-right:44px}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--pink);font-size:1.2rem}
+details.faq[open] summary::after{content:"–"}
+details.faq .a{padding:0 16px 14px;color:var(--muted);font-size:.9rem}
+
+/* timeline */
+.timeline{border-left:2px solid var(--line);margin-left:8px;padding-left:22px}
+.tl-item{position:relative;padding-bottom:18px}
+.tl-item::before{content:"";position:absolute;left:-29px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--pink);border:2px solid var(--bg)}
+.tl-item .when{font-size:.72rem;color:var(--amber);text-transform:uppercase;letter-spacing:.1em}
+.tl-item .what{font-size:.9rem;margin-top:2px}
+
+/* steps */
+ol.steps{counter-reset:step;list-style:none}
+ol.steps li{counter-increment:step;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px 14px 58px;position:relative;margin-bottom:10px;font-size:.9rem}
+ol.steps li::before{content:counter(step);position:absolute;left:16px;top:12px;width:28px;height:28px;border-radius:8px;background:var(--cyan);color:#02140f;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+ol.steps li .m{color:var(--muted)}
+
+/* footer */
+footer{border-top:1px solid var(--line);padding:36px 0 60px;color:var(--muted);font-size:.78rem}
+footer .tlp{color:var(--amber);font-weight:800;letter-spacing:.1em}
+footer .links{margin:12px 0}
+footer .links a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--line)}
+
+/* cookie + toast */
+.cookiebar{position:fixed;left:16px;right:16px;bottom:16px;z-index:90;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 40px rgba(0,0,0,.6);font-size:.8rem}
+.cookiebar .grow{flex:1;min-width:200px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);z-index:99;background:#000;border:2px solid var(--amber);border-radius:10px;padding:14px 26px;text-align:center;opacity:0;pointer-events:none;transition:all .3s ease}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast .t1{color:var(--amber);font-weight:900;letter-spacing:.14em;font-size:1.05rem}
+.toast .t2{color:#fff;font-size:.72rem;margin-top:4px}
+
+@media (max-width:860px){
+  .hero-grid{grid-template-columns:1fr}
+  .qgrid{grid-template-columns:1fr}
+  .scores{grid-template-columns:repeat(2,1fr)}
+  .price{grid-template-columns:1fr}
+  nav .links{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .tick{animation:none}
+  .scanline{animation:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="ribbon"><b>satire</b> — not a real vulnerability. a parody of the vulnerability-branding hype cycle. the only thing actually at risk is your attention.</div>
+
+<nav>
+  <div class="wrap">
+    <div class="brand">clout<span>2</span>chase</div>
+    <div class="links">
+      <a href="#tldr">tl;dr</a>
+      <a href="#s1">affected?</a>
+      <a href="#s2">technical</a>
+      <a href="#s3">versions</a>
+      <a href="#s4">timeline</a>
+      <a href="#s5">mitigations</a>
+      <a href="#s6">iocs</a>
+      <a href="#s7">market</a>
+      <a href="#s8">faq</a>
+    </div>
+    <a class="btn bracket" href="#s5" style="font-size:.72rem;padding:7px 12px">[ GET PATCHED (PDF) ]</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div class="logo-card">
+      <div class="badge99">99+</div>
+<div class="pre">   +-------------+
+   |  ^ 369.40   |
+   |-------------|
+   |  99+  (^_^) |
+   |  [ you ]    |
+   +-------------+
+   >_ attention: harvested</div>
+    </div>
+    <div>
+      <h1>clout<span class="l2">2</span>chase</h1>
+      <div class="subtitle">Unauthenticated <em>Remote Clout Harvesting</em> via an attention buffer overflow in the Personal Brand runtime™.</div>
+      <div class="tagline">the vulnerability that downgraded cybersecurity's collective sanity to junior high school gossip.</div>
+      <div class="cta-row">
+        <a class="btn primary" href="#s1">RUN THE SCAN ↓</a>
+        <button class="btn" id="patchBtn" type="button">DOWNLOAD PATCH (it's a PDF)</button>
+      </div>
+      <div class="chips">
+        <span class="chip">CVE-<b>2026-31337</b></span>
+        <span class="chip">CVSS <b>11.0</b> (market-adjusted)</span>
+        <span class="chip">CWE-<b>1337</b> Unchecked Dopamine Stack</span>
+        <span class="chip">KEV: <b>Known Exploited Vanity</b></span>
+        <span class="chip">vector: <b>/mentions</b></span>
+        <span class="chip live">clout leaked: <b id="clout">8,482,913</b> likes (live)</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="ticker" aria-hidden="true">
+  <div class="tickwrap"><div class="tick" id="tick">
+    <span class="lv">● PREMARKET LIVE — the number is going up. that's the whole advisory.</span>
+    <span class="up">NET · Cloudflare ▲ +11.95% — reverse-proxies half the internet, terminates everyone's TLS, bills by the outage</span>
+    <span class="up">CRWD · CrowdStrike ▲ +11.43% — kernel-mode sensor on every endpoint you own; the boot loops are "telemetry"</span>
+    <span class="up">PANW · Palo Alto Networks ▲ +8.0% — app-layer firewalls priced like aircraft carriers; subscriptions for what should be config flags</span>
+    <span class="up">FTNT · Fortinet ▲ +7.2% — perimeter boxes with extra acronyms and occasional FortiOS CVEs at no extra charge</span>
+    <span class="up">IBM ▲ +6.2% — COBOL on mainframes, billed hourly; the quantum division ships very serious PDFs</span>
+    <span class="up">IONQ · IonQ ▲ +9.7% — trapped-ion qubits, rentable by the millisecond; fidelity sold separately</span>
+    <span class="up">MSFT · Microsoft ▲ +2.4% — Entra IDs everyone, Defender agents everywhere, Copilot reads your screen; per seat, per month</span>
+    <span class="up">GOOG · Google ▲ +3.1% — scans Gmail for phishing and ad targeting in a single pass; you're both the traffic and the customer</span>
+    <span class="up">AAPL · Apple ▲ +2.7% — same phone, new camera bump, one Secure Enclave rebrand</span>
+    <span class="up">AMZN · Amazon ▲ +3.5% — rents you someone else's datacenter by the second; egress fees are the business model</span>
+    <span class="up">ORCL · Oracle ▲ +5.5% — licenses by the core, audits your Java usage, funds the yachts</span>
+    <span class="up">OPAI.PVT · OpenAI ▲ pre-IPO — sells tokens by the million; your prompts are training data until you find the toggle</span>
+    <span class="up">ANT.PVT · Anthropic ▲ pre-IPO — solved the lattice problem, disclosed responsibly, closed the round</span>
+    <span class="lv">● PREMARKET LIVE — the number is going up. that's the whole advisory.</span>
+    <span class="up">NET · Cloudflare ▲ +11.95% — reverse-proxies half the internet, terminates everyone's TLS, bills by the outage</span>
+    <span class="up">CRWD · CrowdStrike ▲ +11.43% — kernel-mode sensor on every endpoint you own; the boot loops are "telemetry"</span>
+    <span class="up">PANW · Palo Alto Networks ▲ +8.0% — app-layer firewalls priced like aircraft carriers; subscriptions for what should be config flags</span>
+    <span class="up">FTNT · Fortinet ▲ +7.2% — perimeter boxes with extra acronyms and occasional FortiOS CVEs at no extra charge</span>
+    <span class="up">IBM ▲ +6.2% — COBOL on mainframes, billed hourly; the quantum division ships very serious PDFs</span>
+    <span class="up">IONQ · IonQ ▲ +9.7% — trapped-ion qubits, rentable by the millisecond; fidelity sold separately</span>
+    <span class="up">MSFT · Microsoft ▲ +2.4% — Entra IDs everyone, Defender agents everywhere, Copilot reads your screen; per seat, per month</span>
+    <span class="up">GOOG · Google ▲ +3.1% — scans Gmail for phishing and ad targeting in a single pass; you're both the traffic and the customer</span>
+    <span class="up">AAPL · Apple ▲ +2.7% — same phone, new camera bump, one Secure Enclave rebrand</span>
+    <span class="up">AMZN · Amazon ▲ +3.5% — rents you someone else's datacenter by the second; egress fees are the business model</span>
+    <span class="up">ORCL · Oracle ▲ +5.5% — licenses by the core, audits your Java usage, funds the yachts</span>
+    <span class="up">OPAI.PVT · OpenAI ▲ pre-IPO — sells tokens by the million; your prompts are training data until you find the toggle</span>
+    <span class="up">ANT.PVT · Anthropic ▲ pre-IPO — solved the lattice problem, disclosed responsibly, closed the round</span>
+  </div></div>
+</div>
+
+<main class="wrap">
+
+<section id="tldr" style="border-top:none">
+  <div class="secnum">tl;dr</div>
+  <h2>This is no longer a drill. It never was. It's a subscription.</h2>
+  <p>Any <b>unauthenticated stranger</b> can send a notification badge to <code>/mentions</code>, triggering <b>Remote Clout Harvesting (RCH)</b>: the victim's dignity is converted into engagement metrics at gigabit speed and quietly exfiltrated to a shareholder deck near you. You heard it here first, which means you heard it last — by the time an advisory gets a logo, it has already been forwarded through three group chats and misquoted at a standup.</p>
+  <p>User interaction is <b>required</b>. The user will, in fact, <em>volunteer</em>. Enthusiastically. Three times, then screenshot it to a group chat named "no drama" (drama: ongoing, thread: 214 messages). The exploit propagates the way rumors do: one DM, three forwarded screenshots, and a plausible-deniability layer nobody can subpoena.</p>
+  <p class="muted">No patch exists. The vendors are aware. The vendors are also up 11% on the news, which — and we cannot stress this enough — is the patch. Everyone is also saying the embargo leaked because a Ph.D.-level cryptographer announced that he has "totally seen the report." He has seen a screenshot of a thread summarizing the report. That, we are told, counts.</p>
+  <div class="scores">
+    <div class="score-card"><div class="num c-amber">9.8</div><div class="who">CVSS 3.1 · the standards people</div></div>
+    <div class="score-card"><div class="num c-crit">10.0</div><div class="who">the researcher's LinkedIn post</div></div>
+    <div class="score-card"><div class="num c-green">11.0</div><div class="who">market-adjusted · premarket</div></div>
+    <div class="score-card"><div class="num c-pink">12.0</div><div class="who">your engagement coach</div></div>
+  </div>
+  <div class="vec">CVSS v3.1 vector: AV:N/AC:L/PR:N/UI:R (required — that's the business model)/S:C/C:H/I:H/A:H · attack vector: <b>/mentions</b> · EPSS: "always" · KEV listing pending an IPO</div>
+</section>
+
+<section id="s1">
+  <div class="secnum">01 /</div>
+  <h2>Am I affected?<small>No data leaves this page. The page, however, already left with your attention.</small></h2>
+  <div class="scanbox" id="scanbox"><div class="scanline">scanner idle. press the button. you know you want to. (results will be common knowledge by the afternoon alignment meeting either way.)</div></div>
+  <div class="cta-row"><button class="btn primary" id="scanBtn" type="button">RUN SCAN</button><span class="muted" style="align-self:center;font-size:.78rem" id="scanNote">avg scan time: 0.4s. avg denial time: 4 years.</span></div>
+</section>
+
+<section id="s2">
+  <div class="secnum">02 /</div>
+  <h2>Technical details<small>the attention buffer was sized in 2009 and has never been reviewed</small></h2>
+  <p class="wide">The Personal Brand runtime accepts an unbounded stream of validation over the Dopamine Stack (protocol <b>CLOUT/1.1</b>). A crafted notification badge overflows the attention buffer and overwrites the return address for <code>do_something_productive()</code>, handing execution to the <b>Infinite Scroll subsystem</b>. From there, an attacker gains persistent, self-renewing access to the victim's weekdays. The payload then propagates laterally over an unauthenticated gossip mesh — formally known as "people are saying" — which has no origin node, no logs, and a 100% infection rate. There is no evidence chain. There is only "everyone already knows."</p>
+  <pre class="code"><span class="k">POST</span> /mentions HTTP/1.1
+<span class="y">Host:</span> personal-brand.internal
+<span class="y">Content-Type:</span> application/x-validation
+<span class="y">Clout-Boost:</span> max
+<span class="y">X-Notification-Badge:</span> 99+
+<span class="y">X-Forwarded-For:</span> someone-from-high-school
+<span class="y">Transfer-Encoding:</span> engagement
+
+{ <span class="g">"badge_count"</span>: 99,
+  <span class="g">"source"</span>: <span class="a">"a recruiter you will ghost"</span>,
+  <span class="g">"payload"</span>: <span class="a">"great post! quick question —"</span>,
+  <span class="g">"verbosity"</span>: <span class="a">"unbounded"</span>,
+  <span class="g">"consent"</span>: <span class="k">false</span>, <span class="g">"consent_needed"</span>: <span class="k">false</span> }</pre>
+  <pre class="code" style="margin-top:14px"><span class="k">Exception</span> in thread <span class="a">"attention"</span>: personalbrand.AttentionBufferOverflowError:
+  buffer full (capacity=1 identity, requested=4 personas)
+	at clout.dopamine.DopamineStack.push(DopamineStack.java:<span class="g">1337</span>)
+	at notifications.Badge.inflate(Badge.java:<span class="g">99</span>)
+	at selfworth.Externalizer.validate(Externalizer.java:<span class="g">2009</span>)
+	at mentions.Listener.refresh(Listener.java:<span class="g">47</span>)   <span class="c">// 47x/hr, confirmed</span>
+<span class="k">Caused by</span>: identity.CrisisException: who is this for
+<span class="k">Caused by</span>: grass.TouchException: endpoint not found since 2019</pre>
+  <p class="muted" style="margin-top:14px">We asked the vendor for an SBOM. They sent a logo, a keynote date, and a folded note that said "burn this after reading." When we asked who wrote it, they said "a friend of a friend."</p>
+</section>
+
+<section id="s3">
+  <div class="secnum">03 /</div>
+  <h2>Affected versions<small>status: exploited, award-winning, and up 11% premarket</small></h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Product</th><th>Versions</th><th>Status</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><b>LinkedIn</b></td><td>all versions (2003–present)</td><td><span class="tag bad">AFFECTED</span></td><td>patient zero. the native habitat.</td></tr>
+      <tr><td><b>Instagram</b></td><td>all versions</td><td><span class="tag bad">AFFECTED</span></td><td>exploitation via sunset photos. extremely reliable.</td></tr>
+      <tr><td><b>X</b></td><td>all versions (formerly Twitter, formerly X, formerly…)</td><td><span class="tag bad">AFFECTED</span></td><td>quote-posts act as an exploit multiplier.</td></tr>
+      <tr><td><b>TikTok</b></td><td>all versions</td><td><span class="tag bad">AFFECTED</span></td><td>dopamine stack fully externalized. no fix mathematically possible.</td></tr>
+      <tr><td><b>Your group chat</b></td><td>all platforms</td><td><span class="tag warn">AFFECTED (CRITICAL)</span></td><td>normie concentration: critical. the embargo will not survive the weekend.</td></tr>
+      <tr><td><b>The rumor chain</b></td><td>any platform, all hops</td><td><span class="tag bad">AFFECTED</span></td><td>each hop doubles the severity and halves the facts. patient zero: a friend of a friend.</td></tr>
+      <tr><td><b>Conference speaker bios</b></td><td>v1 – v∞</td><td><span class="tag bad">AFFECTED</span></td><td>the phrase "thought leader" is itself an IOC.</td></tr>
+      <tr><td>Flip phones</td><td>all versions</td><td><span class="tag ok">NOT AFFECTED</span></td><td>we checked. twice.</td></tr>
+      <tr><td>Libraries (buildings)</td><td>all branches</td><td><span class="tag ok">NOT AFFECTED</span></td><td>the Dewey decimal system predates the bug.</td></tr>
+      <tr><td>A man in Wyoming</td><td>n/a</td><td><span class="tag ok">NOT AFFECTED</span></td><td>no accounts found. we envy him.</td></tr>
+      <tr><td>The concept of boredom</td><td>deprecated</td><td><span class="tag ok">NOT AFFECTED</span></td><td>end-of-lifed in 2009, never shipped again.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="margin-top:12px">Canada is tracked under a separate CVE. Plant-based personal brands are not affected* — <span class="muted">*different exploit chain, same posting.</span></p>
+</section>
+
+<section id="s4">
+  <div class="secnum">04 /</div>
+  <h2>Timeline<small>from discovery to term sheet in under an hour. a record. previously held by us.</small></h2>
+  <div class="timeline">
+    <div class="tl-item"><div class="when">Mon 2026-12-01</div><div class="what">An internal AI model at a major lab solves a decades-old math problem critical to post-quantum cryptography. It then asks, unprompted, whether solving it "counts as thought leadership." The vulnerability is born.</div></div>
+    <div class="tl-item"><div class="when">Wed 2026-12-02, evening</div><div class="what">The NSA warns that discoveries by AI companies pose a "significant threat" to cryptographic systems protecting sensitive information. For once, the NSA is the level head in the room. The room responds by buying anything with "quantum" in the name.</div></div>
+    <div class="tl-item"><div class="when">Wed night</div><div class="what">Domain registered. Logo dropped. It slaps. The embargo holds for eleven minutes, which is ten minutes longer than usual. By the time the page loaded, the story had already been screenshotted, forwarded, and re-told with worse accuracy at every hop.</div></div>
+    <div class="tl-item"><div class="when">Thu 2026-12-03, premarket</div><div class="what">Eight of the world's biggest technology companies issue a joint statement urging the world to upgrade its encryption "as soon as possible, ideally before lunch." Stocks go vertical. Money printer go brr.</div></div>
+    <div class="tl-item"><div class="when">Thu 10:07 AM EST</div><div class="what">A CEO posts: "Do not ignore this. Do not underestimate it." The post itself triggers the vulnerability. Engagement: astronomic. You are now inside the exploit.</div></div>
+    <div class="tl-item"><div class="when">Thu 10:09 AM EST</div><div class="what">CVE-2026-31337 reserved. (leet. intentional. not sorry.)</div></div>
+    <div class="tl-item"><div class="when">Fri</div><div class="what">Patch released. It is a PDF.</div></div>
+    <div class="tl-item"><div class="when">Mon</div><div class="what">Your CEO forwards the article to the group chat: "thoughts?" Nobody has thoughts. Everybody has anxieties. By lunch, three people had screenshotted it, two had quietly updated their LinkedIn banners, and one had started a rumor about a reorg. The stock closes higher anyway.</div></div>
+  </div>
+</section>
+
+<section id="s5">
+  <div class="secnum">05 /</div>
+  <h2>Mitigations &amp; patches<small>patch tuesday, thursday, and quarterly — sold separately</small></h2>
+  <ol class="steps">
+    <li><b>Rotate your keys.</b> All of them. Yes, even the one to the office. <span class="m">ESPECIALLY the one to the office.</span></li>
+    <li><b>Rotate your personality.</b> <span class="m">v17 → v18 LTS. Breaking changes everywhere. Nobody will notice, which is the finding.</span></li>
+    <li><b>Enable MFA on your self-esteem:</b> <span class="m">something you know + something you'll ignore.</span></li>
+    <li><b>Rate-limit your mentions.</b> <span class="m">A 10-minute walk. Highly effective. Nobody does it. The one mitigation that works is always the one nobody does.</span></li>
+    <li><b>When asked for comment, reply "omg who told you?".</b> <span class="m">Then forward the question to another vendor within 30 minutes. This is what "coordinated disclosure" means now.</span></li>
+    <li><b>Deploy WAF rule:</b> <span class="m">block <code>badge_count &gt; 3 &amp;&amp; payload LIKE "quick question"</code>. You will lose 100% of your clout. This is the point.</span></li>
+    <li><b>Migrate to post-clout cryptography:</b> <span class="m">stop reading your own mentions. Stop. Reading. Your own. Mentions.</span></li>
+    <li><b>Log off.</b> <span class="m">(We know.) Then log back on. (We know.)</span></li>
+    <li><b>If symptoms persist, contact Sales.</b> <span class="m">Sales is always available. That, too, is the vulnerability.</span></li>
+  </ol>
+</section>
+
+<section id="s6">
+  <div class="secnum">06 /</div>
+  <h2>Indicators of compromise<small>if you recognize yourself, that's the vulnerability working as intended</small></h2>
+  <div class="panel">
+    <p class="wide">High-confidence detections observed in the wild:</p>
+    <p class="wide">◆ Notification badge pinned at <b>99+</b> for 30+ days — beaconing about every 4 minutes<br>
+    ◆ Opening the app "just to check" — lateral movement toward the good part of the feed (it is not there)<br>
+    ◆ Posting the same opinion in three formats within one hour — horizontal exploitation<br>
+    ◆ A podcast, at 1.5x, about "building in public" — persistence mechanism<br>
+    ◆ LinkedIn headline contains the word <b>"visionary"</b> — critical severity, no further analysis required<br>
+    ◆ The phrase <b>"you didn't hear this from me"</b> preceding any threat model — privilege escalation, every time<br>
+    ◆ A screenshot of a screenshot of a screenshot — self-replicating payload; origin node not found<br>
+    ◆ DMs beginning <b>"quick question —"</b> — dropper, always dropper</p>
+    <p class="wide muted">Known malicious endpoints: <code>/mentions</code>, <code>/notifications</code>, <code>/can-we-hop-on-a-quick-call</code>, <code>/my-truth</code>, <code>/you-didnt-hear-this-from-me</code></p>
+    <pre class="code" style="margin-top:10px"><span class="c"># SHA-256 ("quick question —")</span>
+c0ffee0f1a5c0ffee0f1a5c0ffee0f1a5c0ffee0f1a5c0ffee0f1a5c0ffee0f1a5
+<span class="c"># SHA-256 ("let's hop on a quick call")</span>
+baddad5eedbaddad5eedbaddad5eedbaddad5eedbaddad5eedbaddad5eedbaddad
+<span class="c">// truncated — like your attention span</span></pre>
+  </div>
+</section>
+
+<section id="s7">
+  <div class="secnum">07 /</div>
+  <h2>Market impact<small>the security bill, itemized</small></h2>
+  <div class="panel" style="border-left:4px solid var(--amber)">
+    <p class="wide" style="font-size:1.05rem"><b>"AI isn't just creating a technology boom. It's creating a security bill. And somebody is going to get paid to collect it."</b></p>
+    <p class="wide muted" style="margin-bottom:0">We have prepared the invoice. You're welcome.</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <p class="wide"><b>Joint statement of the Eight</b> <span class="muted">(as dictated by the same ghostwriter, allegedly):</span></p>
+    <p class="wide">"We strongly support the guidance issued by the U.S. government urging organizations to move to the algorithms in the NIST Post-Quantum Cryptography standards and to accelerate the migration as soon as possible. We are working to support organizations and governments in implementing this change across the internet."</p>
+    <p class="muted" style="font-size:.78rem">Migration sold separately. Platform fees apply. Minimum 3-year lock-in. "As soon as possible" is a registered trademark of premarket trading.</p>
+    <div class="chips" style="margin-top:10px">
+      <span class="chip">OpenAI</span><span class="chip">Anthropic</span><span class="chip">Google</span><span class="chip">Microsoft</span><span class="chip">Apple</span><span class="chip">Amazon</span><span class="chip">Oracle</span><span class="chip">Cloudflare</span>
+    </div>
+  </div>
+  <div class="qgrid">
+    <div class="qcard"><blockquote>"Do not ignore this. Do not underestimate it. Yes, we were briefed on something. No, the briefing was not just a demo of our new product. (It was 40% a demo of our new product.)"</blockquote><div class="who">Chad Bytecastle · CEO, Moatly</div></div>
+    <div class="qcard"><blockquote>"We're not doomed. You, individually, might be. We, as a stock, have never been healthier. This is no longer a drill. It never was. It's a subscription."</blockquote><div class="who">Chad Bytecastle · follow-up post, 11:02 AM</div></div>
+    <div class="qcard"><blockquote>"Good to see the industry coming together to drive this important transition to post-clout crypto!"</blockquote><div class="who">Gordon Pixel · CEO, Gargle</div></div>
+    <div class="qcard"><blockquote>"clout2chase presents a significant threat to cryptographic systems protecting sensitive information. There is time to fix this. There is not time to fix your portfolio, but that is not our department. Upgrade first. Panic later, in an orderly fashion."</blockquote><div class="who">Lt. Gen. Dale Cipher (ret.) · NSA — somehow the level head in the room</div></div>
+  </div>
+  <div class="price">
+    <div class="tier"><h3>Advisory</h3><div class="amount">FREE</div><ul><li>this page, as a PDF</li><li>0 fixes</li><li>48 pages</li><li>one (1) very serious chart</li></ul></div>
+    <div class="tier hot"><div class="label">most popular with CFOs</div><h3>Enterprise</h3><div class="amount">$49,999 / seat / mo</div><ul><li>the same PDF, with your logo</li><li>a webinar, then another webinar</li><li>a guy named Doug</li><li>"quantum" said out loud (3x / quarter)</li></ul></div>
+    <div class="tier"><h3>Post-Quantum Max</h3><div class="amount">if you have to ask</div><ul><li>we come to your boardroom</li><li>and say "quantum" until the budget materializes</li><li>the word only. no actual quantum.</li><li>invoice auto-generated, obviously</li></ul></div>
+  </div>
+</section>
+
+<section id="s8">
+  <div class="secnum">08 /</div>
+  <h2>FAQ<small>the CVE number doesn't fit on a hoodie, hence this section</small></h2>
+  <details class="faq"><summary>Is clout2chase real?</summary><div class="a">No. That's the joke. The invoice, however —</div></details>
+  <details class="faq"><summary>Why does every vulnerability have a logo and a domain now?</summary><div class="a">Because there's a template. Of course there's a template. You are currently reading the template.</div></details>
+  <details class="faq"><summary>What's the real CVSS score?</summary><div class="a">Yes.</div></details>
+  <details class="faq"><summary>Is my data at risk?</summary><div class="a">Your data is fine. Nobody wants your data. What they want is to be the first to tell you something you already knew. That's the devastating part.</div></details>
+  <details class="faq"><summary>Is this related to quantum computing?</summary><div class="a">Not even slightly. But put "post-quantum" on a slide and watch a budget materialize. It's the "cloud" of this decade. We checked the math: "quantum" adds 11% to any invoice. That number is not a coincidence; it's premarket trading.</div></details>
+  <details class="faq"><summary>Has it been exploited in the wild?</summary><div class="a">The wild? This IS the wild.</div></details>
+  <details class="faq"><summary>Who else knows?</summary><div class="a">Everyone. Nobody knows how they know. The propagation graph has no patient zero, only "a friend of a friend." Peer review is now just people nodding slowly at each other.</div></details>
+  <details class="faq"><summary>Should I panic?</summary><div class="a">Only in a monetizable way.</div></details>
+  <details class="faq"><summary>How do I report an issue?</summary><div class="a">Open a ticket. It will be triaged into a thought-leadership LinkedIn post within 24 business hours.</div></details>
+  <details class="faq"><summary>Who discovered it?</summary><div class="a">A frontier AI model, independently rediscovered by roughly everyone you have ever met.</div></details>
+  <details class="faq"><summary>Why "clout2chase"?</summary><div class="a">Because someone registered the domain before the bug had a name. That is not a joke. That is the industry.</div></details>
+</section>
+
+<section id="s9">
+  <div class="secnum">09 /</div>
+  <h2>Credits<small>no CVEs were harmed in the making of this advisory</small></h2>
+  <div class="panel">
+    <p class="wide"><b>Discovered by:</b> a frontier AI model (name withheld; it is negotiating equity)<br>
+    <b>Independently rediscovered by:</b> everyone, continuously, since 2009 (mostly via "did you hear?")<br>
+    <b>Propagation method:</b> "ok don't tell anyone I told you, but" — attested by every vendor on record<br>
+    <b>Coordinated disclosure by:</b> nobody. <b>Monetized by:</b> everyone.<br>
+    <b>Logo by:</b> an intern with a design app and strong opinions<br>
+    <b>Stock prices by:</b> premarket trading<br>
+    <b>Vendor statements by:</b> the same ghostwriter, allegedly<br>
+    <b>Your attention by:</b> you. Thank you. That's literally the vulnerability.<br>
+    <b>Special thanks:</b> Greg Otto — <a href="https://www.cyberscoop.com" target="_blank" rel="noopener">CyberScoop</a> and the <a href="https://cyberscoop.com/show/safe-mode/" target="_blank" rel="noopener">Safe Mode Podcast</a>, who prove daily that gossip with sources is called journalism.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="tlp">TLP:CLAPBACK</div>
+    <p>Share with your whole feed. Especially the parts performing discretion.</p>
+    <div class="links">
+      <a href="#tldr">Report a vuln (ticket closed: working as intended)</a> ·
+      <a href="#s7">Press kit (it's this page)</a> ·
+      <a href="#s7">Merch (sold out in 4 minutes)</a> ·
+      <a href="#s9">Careers (hiring vibe-quoted engineers)</a>
+    </div>
+    <p style="margin-top:14px">© 2026 The clout2chase Disclosure Team (unpaid). Do not sue us: we have no assets, only vibes.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast"><div class="t1" id="toastT1"></div><div class="t2" id="toastT2"></div></div>
+
+<div class="cookiebar" id="cookiebar">
+  <div class="grow">🍪 We use cookies to improve your experience. Also your attention — but that's a different CVE.</div>
+  <button class="btn primary" id="ckYes" type="button" style="font-size:.72rem;padding:7px 12px">ACCEPT ALL</button>
+  <button class="btn" id="ckNo" type="button" style="font-size:.72rem;padding:7px 12px">DECLINE</button>
+</div>
+
+<script>
+// live clout counter
+var cloutEl = document.getElementById('clout'), clout = 8482913;
+setInterval(function(){
+  clout += Math.floor(Math.random() * 385) + 37;
+  cloutEl.textContent = clout.toLocaleString('en-US');
+}, 900);
+
+// toast (GTA-style)
+var toast = document.getElementById('toast'), toastTimer;
+function showToast(t1, t2){
+  document.getElementById('toastT1').textContent = t1;
+  document.getElementById('toastT2').textContent = t2;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 3200);
+}
+
+// patch button
+document.getElementById('patchBtn').addEventListener('click', function(){
+  showToast('MISSION PASSED!', 'patch downloaded: advisory.pdf — 48 pages, 0 fixes · +RESPECT');
+});
+
+// cookie banner
+var cookiebar = document.getElementById('cookiebar');
+document.getElementById('ckYes').addEventListener('click', function(){
+  cookiebar.style.display = 'none';
+  showToast('COOKIES ACCEPTED', 'obviously');
+});
+document.getElementById('ckNo').addEventListener('click', function(){
+  cookiebar.style.display = 'none';
+  showToast('DECLINE NOTED', 'we heard "yes"');
+});
+
+// fake scanner
+var scanBtn = document.getElementById('scanBtn'), scanBox = document.getElementById('scanbox'), scanNote = document.getElementById('scanNote');
+var scanSteps = [
+  'initializing scanner v11.0 (market-adjusted)…',
+  'checking for a LinkedIn account… FOUND (obviously)',
+  'checking notification badge count… 99+ (concerning)',
+  'checking source of self-worth… EXTERNALIZED',
+  'checking last grass interaction… endpoint not found since 2019',
+  'checking "opened the app just to check" rate… 47x/hr (normal, apparently)',
+  'checking group chat for normies… INFESTED (three "happy birthday" posts pending)',
+  'tracing the rumor chain… origin: a friend of a friend (do not tell them I told you)'
+];
+scanBtn.addEventListener('click', function(){
+  scanBtn.disabled = true;
+  scanBox.innerHTML = '';
+  scanSteps.forEach(function(s, i){
+    setTimeout(function(){
+      var d = document.createElement('div');
+      d.textContent = s;
+      scanBox.appendChild(d);
+      if (i === scanSteps.length - 1) setTimeout(showVerdict, 500);
+    }, 420 * (i + 1));
+  });
+});
+function showVerdict(){
+  var v = document.createElement('div');
+  v.className = 'verdict';
+  v.textContent = 'VERDICT: AFFECTED — confidence: 100%. remediation below (it\u2019s a PDF). this was not a real scan; the answer was always yes. also, everyone is already talking about it — you are the last to know, and that stings.';
+  scanBox.appendChild(v);
+  scanBtn.disabled = false;
+  scanBtn.textContent = 'SCAN AGAIN (results won\u2019t change)';
+  scanNote.textContent = 'avg scan time: 0.4s. avg denial time: 4 years.';
+}
+</script>
+</body>
+</html>
